@@ -1,6 +1,8 @@
 #include "graph.hpp"
 #include "dist_table.hpp"
+#include "checker.hpp"
 #include<iostream>
+
 using namespace std;
 
 int main(int argc, char* argv[]){
@@ -18,4 +20,7 @@ int main(int argc, char* argv[]){
     for (int i = 0; i < 5; ++i){
         cout << "agent " << i << ": bfs " << dt.get(i, ins.starts[i]) << ", scen optimal " << ins.optimal[i] << endl;
     }
+
+    Solution bad = {ins.starts, ins.starts};
+    cout << "check: " << check_solution(g, ins, bad) << endl;
 }

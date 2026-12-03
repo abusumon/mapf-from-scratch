@@ -1,4 +1,5 @@
 #include "graph.hpp"
+#include "dist_table.hpp"
 #include<iostream>
 using namespace std;
 
@@ -12,4 +13,9 @@ int main(int argc, char* argv[]){
 
     for (int i = 0; i < 5; ++i) 
         cout << "agent " << i << ": (" << g.x_of(ins.starts[i]) << "," << g.y_of(ins.starts[i]) << ") -> (" << g.x_of(ins.goals[i]) << "," << g.y_of(ins.goals[i]) << ")\n";
+
+    DistTable dt = build_dist_table(g, ins);
+    for (int i = 0; i < 5; ++i){
+        cout << "agent " << i << ": bfs " << dt.get(i, ins.starts[i]) << ", scen optimal " << ins.optimal[i] << endl;
+    }
 }

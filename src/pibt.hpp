@@ -1,0 +1,30 @@
+#pragma once
+
+#include<vector>
+#include "graph.hpp"
+
+using Config = std::vector<int>;
+using Solution = std::vector<Config>;
+
+constexpr int NIL = -1;
+
+struct PIBT {
+    const Instance& ins;
+    int N;
+    int V;
+    std::vector<std::vector<int>> dist;
+    std::vector<double> priority;
+    std::vector<double> eps;
+
+    Config Q_from;
+    Config Q_to;
+    std::vector<int> occupied_now;
+    std::vector<int> occupied_next;
+
+    explicit PIBT(const Instance& ins);
+    void step();
+    bool funcPIBT(int ai, int aj);
+    bool allAtGoals() const;
+};
+
+bool pibt(const Instance& ins, Solution& sol, int max_timestep = 1000);

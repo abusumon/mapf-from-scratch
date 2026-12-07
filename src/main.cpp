@@ -30,4 +30,15 @@ int main(int argc, char* argv[]){
 
     cout << "pibt reached goals: " << ok << ", timesteps: " << p_sol.size() - 1 << endl;
     cout << "pibt valid: " << check_solution(r, p_ins, p_sol) << endl;
+
+    Graph g = load_map("maps/random-32-32-10.map");
+    for (int k : {10, 50, 100, 200}){
+        Instance ins = load_scen("scen/random-32-32-10-random-1.scen", g, k);
+        Solution sol;
+        bool solved = pibt(g, ins, sol, 1000);
+        cout << "agents=" << k
+             << " solved=" << solved
+             << " timesteps=" << sol.size() - 1
+             << " check='" << check_solution(g, ins, sol) << "'" << endl;
+    }
 }

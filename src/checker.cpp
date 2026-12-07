@@ -5,7 +5,6 @@ using namespace std;
 string check_solution(const Graph& g, const Instance& ins, const Solution& sol){
     if (sol.empty()) return "empty solution";
     if (sol.front() != ins.starts) return "first config is not the starts";
-    if (sol.back() != ins.goals) return "last config is not the goals";
     int k = ins.starts.size();
 
     vector<int> who(g.size(), -1);
@@ -35,5 +34,6 @@ string check_solution(const Graph& g, const Instance& ins, const Solution& sol){
         }
         for (int i = 0; i < k; ++i) who[sol[t][i]] = -1;
     }
+    if (sol.back() != ins.goals) return "last config is not the goals";
     return "";
 }

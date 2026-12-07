@@ -9,6 +9,7 @@ Graph load_map(const string& path){
     if (!file) throw runtime_error("cannot open map: " + path);
 
     string key;
+    // storing height and width in g and every other in skip variable
     while(file >> key && key != "map"){
         if (key == "height") file >> g.height;
         else if (key == "width") file >> g.width;
@@ -23,7 +24,7 @@ Graph load_map(const string& path){
         file >> row;
         for (int x = 0; x < g.width; ++x){
             char c = row[x];
-            if (c == '.' || c == 'G' || c == 'S') g.free_cell[g.id(x, y)] = 1;
+            if (c == '.' || c == 'G' || c == 'S') g.free_cell[g.id(x, y)] = 1; // common free_cell symbols
         }
     }
 

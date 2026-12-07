@@ -1,6 +1,7 @@
 #include "graph.hpp"
 #include "dist_table.hpp"
 #include "checker.hpp"
+#include "pibt.hpp"
 #include <iostream>
 
 using namespace std;
@@ -19,4 +20,14 @@ int main(int argc, char* argv[]){
     vtx_ins.goals  = {r.id(1,0), r.id(1,0)};
     Solution vtx_sol = {vtx_ins.starts, vtx_ins.goals};
     cout << "vertex test: " << check_solution(r, vtx_ins, vtx_sol) << endl;
+
+    Instance p_ins;
+    p_ins.starts = {r.id(0, 0), r.id(2, 0)};
+    p_ins.goals = {r.id(2, 0), r.id(0, 0)};
+
+    Solution p_sol;
+    bool ok = pibt(r, p_ins, p_sol, 20);
+
+    cout << "pibt reached goals: " << ok << ", timesteps: " << p_sol.size() - 1 << endl;
+    cout << "pibt valid: " << check_solution(r, p_ins, p_sol) << endl;
 }

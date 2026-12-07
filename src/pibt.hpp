@@ -10,6 +10,7 @@ constexpr int NIL = -1;
 
 struct PIBT {
     const Instance& ins;
+    const Graph& G;    
     int N;
     int V;
     std::vector<std::vector<int>> dist;
@@ -21,10 +22,10 @@ struct PIBT {
     std::vector<int> occupied_now;
     std::vector<int> occupied_next;
 
-    explicit PIBT(const Instance& ins);
+    explicit PIBT(const Graph& g, const Instance& i);
     void step();
     bool funcPIBT(int ai, int aj);
     bool allAtGoals() const;
 };
 
-bool pibt(const Instance& ins, Solution& sol, int max_timestep = 1000);
+bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep = 1000);

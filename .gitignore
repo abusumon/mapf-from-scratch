@@ -4,3 +4,7 @@ __pycache__/
 *.exe
 tmp/
 .vscode/
+bench
+test
+mapf
+results/fails/

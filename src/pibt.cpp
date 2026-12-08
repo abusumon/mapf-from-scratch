@@ -4,7 +4,7 @@
 #include<numeric>
 
 
-PIBT::PIBT(const Graph& g, const Instance& i) : ins(i), G(g), N((int)i.starts.size()), V(g.size()){
+PIBT::PIBT(const Graph& g, const Instance& i, int seed) : ins(i), G(g), N((int)i.starts.size()), V(g.size()), rng(seed){
     priority.assign(N, 0.0);
     eps.assign(N, 0.0);
 
@@ -53,8 +53,15 @@ bool PIBT::allAtGoals() const {
 bool PIBT::funcPIBT(int ai, int aj){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
+    std::shuffle(C.begin(), C.end(), rng);
 
-    std::sort(C.begin(), C.end(), [&](int u, int w){return dist[ai][u] < dist[ai][w];});
+    std::sort(C.begin(), C.end(), [&](int u, int w){
+        if(dist[ai][u] != dist[ai][w]){
+            return dist[ai][u] < dist[ai][w];
+        }else{
+            return occupied_now[u] == NIL && occupied_now[w] != NIL;
+        }
+    });
     for (int v : C){
         if (occupied_next[v] != NIL) continue;
         if (aj != NIL && Q_from[aj] == v) continue;
@@ -96,8 +103,8 @@ void PIBT::step(){
     }
 }
 
-bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep){
-    PIBT solver(g, ins);
+bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep, int seed){
+    PIBT solver(g, ins, seed);
     sol.clear();
     sol.push_back(solver.Q_from);
     for (int t = 0; t < max_timestep; ++t){

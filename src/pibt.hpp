@@ -1,6 +1,7 @@
 #pragma once
 
 #include<vector>
+#include<random>
 #include "graph.hpp"
 
 using Config = std::vector<int>;
@@ -22,10 +23,12 @@ struct PIBT {
     std::vector<int> occupied_now;
     std::vector<int> occupied_next;
 
-    explicit PIBT(const Graph& g, const Instance& i);
+    std::mt19937 rng;
+
+    explicit PIBT(const Graph& g, const Instance& i, int seed = 0);
     void step();
     bool funcPIBT(int ai, int aj);
     bool allAtGoals() const;
 };
 
-bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep = 1000);
+bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep = 1000, int seed = 0);

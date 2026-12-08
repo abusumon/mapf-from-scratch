@@ -1,44 +1,50 @@
 #include "graph.hpp"
-#include "dist_table.hpp"
 #include "checker.hpp"
 #include "pibt.hpp"
+#include "solution_io.hpp"
 #include <iostream>
+#include <chrono>
+#include <fstream>
 
 using namespace std;
 
-int main(int argc, char* argv[]){
-    Graph r = load_map("maps/test-ring.map");
+int main(){
+    ofstream csv("results/v2_tiebreak.csv");
+    csv << "map,scen,agents,success,valid,soc,makespan,runtime_ms\n";
 
-    Instance swap_ins;
-    swap_ins.starts = {r.id(0,0), r.id(1,0)};
-    swap_ins.goals  = {r.id(1,0), r.id(0,0)};
-    Solution swap_sol = {swap_ins.starts, swap_ins.goals};
-    cout << "swap test: " << check_solution(r, swap_ins, swap_sol) << endl;
+    vector<string> maps = {"random-32-32-10", "random-64-64-20", "warehouse-20-40-10-2-1", "warehouse-20-40-10-2-2"};
+    vector<int> counts = {25, 50, 100, 200, 400};
 
-    Instance vtx_ins;
-    vtx_ins.starts = {r.id(0,0), r.id(2,0)};
-    vtx_ins.goals  = {r.id(1,0), r.id(1,0)};
-    Solution vtx_sol = {vtx_ins.starts, vtx_ins.goals};
-    cout << "vertex test: " << check_solution(r, vtx_ins, vtx_sol) << endl;
+    for (const string& m : maps){
+        Graph g = load_map("maps/" + m + ".map");
+        
+        for (int s = 1; s <= 10; ++s){
+            string scen = "scen/" + m + "-random-" + to_string(s) + ".scen";
+            for (int k : counts){
+                Instance ins;
+                try{
+                    ins = load_scen(scen, g, k);
+                }catch(const exception& e){
+                    break;
+                }
+                Solution sol;
+                auto t_0 = chrono::steady_clock::now();
+                bool solved = pibt(g, ins, sol, 1000, s);
+                auto t_1 = chrono::steady_clock::now();
+                double ms = chrono::duration<double, milli>(t_1 - t_0).count();
 
-    Instance p_ins;
-    p_ins.starts = {r.id(0, 0), r.id(2, 0)};
-    p_ins.goals = {r.id(2, 0), r.id(0, 0)};
+                string err = check_solution(g, ins, sol);
+                bool valid = err.empty() || (!solved && err == "last config is not the goals");
+                bool success = solved && valid;
 
-    Solution p_sol;
-    bool ok = pibt(r, p_ins, p_sol, 20);
+                int soc = success ? sum_of_costs(ins, sol) : -1;
+                int makespan = success ? (int)sol.size() - 1 : -1;
+                csv << m << "," << s << "," << k << "," << success << "," << valid << "," << soc << "," << makespan << "," << ms << "\n";
 
-    cout << "pibt reached goals: " << ok << ", timesteps: " << p_sol.size() - 1 << endl;
-    cout << "pibt valid: " << check_solution(r, p_ins, p_sol) << endl;
-
-    Graph g = load_map("maps/random-32-32-10.map");
-    for (int k : {10, 50, 100, 200}){
-        Instance ins = load_scen("scen/random-32-32-10-random-1.scen", g, k);
-        Solution sol;
-        bool solved = pibt(g, ins, sol, 1000);
-        cout << "agents=" << k
-             << " solved=" << solved
-             << " timesteps=" << sol.size() - 1
-             << " check='" << check_solution(g, ins, sol) << "'" << endl;
+                if (!success){
+                    write_solution("results/fails/fail_" + m + "_s" + to_string(s) + "_k" + to_string(k) + ".txt", m + ".map", g, ins, sol, solved);
+                }
+             }
+        }
     }
 }

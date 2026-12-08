@@ -37,3 +37,18 @@ string check_solution(const Graph& g, const Instance& ins, const Solution& sol){
     if (sol.back() != ins.goals) return "last config is not the goals";
     return "";
 }
+
+int sum_of_costs(const Instance& ins, const Solution& sol){
+    int soc = 0;
+    for(size_t i = 0; i < ins.goals.size(); ++i){
+        for(int t = (int)sol.size() - 1; t >= 0; --t){
+            if(sol[t][i] != ins.goals[i]){
+                soc += t+1;
+                break;
+            }else{
+                soc += 0;
+            }
+        }
+    }
+    return soc;
+}

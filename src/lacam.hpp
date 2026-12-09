@@ -1,9 +1,9 @@
 #pragma once
 
-#include<vector>
-#include<queue>
-#include<unordered_map>
-#include<memory>
+#include <vector>
+#include <queue>
+#include <unordered_map>
+#include <memory>
 #include "graph.hpp"
 #include "pibt.hpp"
 
@@ -35,7 +35,7 @@ struct ConfigHash{
 
 class LaCAM{
 public:
-    LaCAM(const Graph& g, const Instance&);
+    LaCAM(const Graph& g, const Instance& i);
     bool solve(Solution& sol, int max_iterations);
 
 private:

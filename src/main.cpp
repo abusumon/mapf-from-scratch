@@ -18,6 +18,15 @@ int main(){
         Solution sol;
         bool ok = solver.solve(sol, 1000);
         cout << "lacam solved: " << ok << "\n";
+
+        string err = check_solution(g, ins, sol);
+        cout << "valid: " << (err.empty() ? "yes" : err) << "\n";
+
+        for (size_t t = 0; t < sol.size(); ++t){
+            cout << "t=" << t << ":";
+            for (int v : sol[t]) cout << " " << v;
+            cout << "\n";
+        }
         return 0;
     }
 

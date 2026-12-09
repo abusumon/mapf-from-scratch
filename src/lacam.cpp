@@ -12,7 +12,7 @@ LaCAM::LaCAM(const Graph& g, const Instance& i) : G(g), ins(i), N((int)i.starts.
         std::queue<int> q;
         dist[a][goal] = 0;
         q.push(goal);
-    
+
         while(!q.empty()){
             int u = q.front(); q.pop();
             for (int w : G.neighbours[u]){
@@ -49,11 +49,11 @@ std::vector<int> LaCAM::get_order(const Config& Q, HNode* parent){
     std::vector<int> order(N);
     std::iota(order.begin(), order.end(), 0);
 
-    if(parent == nullptr){
+    if (parent == nullptr){
         std::sort(order.begin(), order.end(), [&](int a, int b){
             return dist[a][Q[a]] > dist[b][Q[b]];
         });
-    }else{
+    } else {
         order = parent->order;
         std::stable_partition(order.begin(), order.end(), [&](int a){
             return Q[a] != ins.goals[a];
@@ -71,7 +71,7 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
     explored[ins.starts] = H_init;
 
     int iter = 0;
-    while(!open.empty() && iter < max_iterations){
+    while (!open.empty() && iter < max_iterations){
         ++iter;
         HNode* H = open.top();
         if (H->Q == ins.goals){
@@ -86,7 +86,7 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
         LNode* L = H->tree.front();
         H->tree.pop();
 
-        if(L->depth < N){
+        if (L->depth < N){
             int i = H->order[L->depth];
             int v = H->Q[i];
             for (int u : G.neighbours[v]){
@@ -108,13 +108,69 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
 }
 
 bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
-    (void)L;
-    Q_new = H->Q;
+    for (int a = 0; a < N; ++a){
+        if (Q_from[a] != NIL) occupied_now[Q_from[a]] = NIL;
+        if (Q_to[a]   != NIL) occupied_next[Q_to[a]]  = NIL;
+    }
+
+    for (int a = 0; a < N; ++a){
+        Q_from[a] = H->Q[a];
+        occupied_now[Q_from[a]] = a;
+        Q_to[a] = NIL;
+    }
+
+    for (LNode* c = L; c->parent != nullptr; c = c->parent){
+        int i = c->who;
+        int u = c->where;
+
+        if (occupied_next[u] != NIL) return false;
+
+        int j = occupied_now[u];
+        if (j != NIL && j != i && Q_to[j] == Q_from[i]) return false;
+
+        Q_to[i] = u;
+        occupied_next[u] = i;
+    }
+
+    for (int a : H->order){
+        if (Q_to[a] == NIL && !funcPIBT(a)) return false;
+    }
+
+    Q_new = Q_to;
     return true;
 }
 
-bool LaCAM::funcPIBT(int ai){ (void)ai; return false;}
+bool LaCAM::funcPIBT(int ai){
+    std::vector<int> C = G.neighbours[Q_from[ai]];
+    C.push_back(Q_from[ai]);
+    std::sort(C.begin(), C.end(),
+              [&](int u, int w){ return dist[ai][u] < dist[ai][w]; });
+
+    for (int v : C){
+        if (occupied_next[v] != NIL) continue;
+
+        int ak = occupied_now[v];
+        if (ak != NIL && Q_to[ak] == Q_from[ai]) continue;
+
+        Q_to[ai] = v;
+        occupied_next[v] = ai;
+
+        if (ak != NIL && Q_to[ak] == NIL){
+            if (!funcPIBT(ak)) continue;
+        }
+        return true;
+    }
+
+    Q_to[ai] = Q_from[ai];
+    occupied_next[Q_from[ai]] = ai;
+    return false;
+}
+
 void LaCAM::backtrack(HNode* H, Solution& sol){
-    (void)H;
-    (void)sol;
+    sol.clear();
+    while (H != nullptr){
+        sol.push_back(H->Q);
+        H = H->parent;
+    }
+    std::reverse(sol.begin(), sol.end());
 }

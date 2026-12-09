@@ -103,7 +103,9 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
         open.push(H_new);
         explored[Q_new] = H_new;
     }
-    std::cout << "lacam stopped after " << iter << " iterations\n";
+
+    if (open.empty()) std::cout << "lacam: no solution exists\n";
+    else              std::cout << "lacam stopped after " << iter << " iterations\n";
     return false;
 }
 

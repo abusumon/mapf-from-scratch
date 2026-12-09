@@ -12,16 +12,24 @@ using namespace std;
 int main(){
 
     {
+        // const int K = 3;
+        // Graph g = load_map("maps/tiny-pocket.map");
+        // Instance ins = load_scen("scen/tiny-pocket.scen", g, K);
+
+        const int K = 2;
         Graph g = load_map("maps/t.map");
-        Instance ins = load_scen("scen/t.scen", g, 2);
+        Instance ins = load_scen("scen/t.scen", g, K);
+
+        Solution sol_p;
+        bool ok_p = pibt(g, ins, sol_p, 1000, 1);
+        cout << "pibt solved:  " << ok_p << "\n";
+
         LaCAM solver(g, ins);
         Solution sol;
-        bool ok = solver.solve(sol, 1000);
+        bool ok = solver.solve(sol, 5000);
         cout << "lacam solved: " << ok << "\n";
-
         string err = check_solution(g, ins, sol);
         cout << "valid: " << (err.empty() ? "yes" : err) << "\n";
-
         for (size_t t = 0; t < sol.size(); ++t){
             cout << "t=" << t << ":";
             for (int v : sol[t]) cout << " " << v;

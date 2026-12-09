@@ -1,0 +1,61 @@
+#pragma once
+
+#include<vector>
+#include<queue>
+#include<unordered_map>
+#include<memory>
+#include "graph.hpp"
+#include "pibt.hpp"
+
+using Config = std::vector<int>;
+
+struct LNode{
+    LNode* parent;
+    int who;
+    int where;
+    int depth;
+};
+
+struct HNode{
+    Config Q;
+    HNode* parent;
+    std::vector<int> order;
+    std::queue<LNode*> tree;
+};
+
+struct ConfigHash{
+    size_t operator()(const Config& Q) const{
+        size_t h = Q.size();
+        for (int v : Q){
+            h ^= v + 0x9e3779b9 + (h << 6) + (h >> 2);
+        }
+        return h;
+    }
+};
+
+class LaCAM{
+public:
+    LaCAM(const Graph& g, const Instance&);
+    bool solve(Solution& sol, int max_iterations);
+
+private:
+    const Graph& G;
+    const Instance& ins;
+    const int N;
+    const int V;
+    std::vector<std::vector<int>> dist;
+
+    std::vector<std::unique_ptr<HNode>> h_pool;
+    std::vector<std::unique_ptr<LNode>> l_pool;
+
+    LNode* make_lnode(LNode* parent, int who, int where, int depth);
+    HNode* make_hnode(const Config& Q, HNode* parent);
+
+    std::vector<int> get_order(const Config& Q, HNode* parent);
+    bool get_new_config(HNode* H, LNode* L, Config& Q_new);
+
+    std::vector<int> Q_from, Q_to, occupied_now, occupied_next;
+    bool funcPIBT(int ai);
+
+    void backtrack(HNode* H, Solution& sol);
+};

@@ -1,6 +1,7 @@
 #include "graph.hpp"
 #include "checker.hpp"
 #include "pibt.hpp"
+#include "lacam.hpp"
 #include "solution_io.hpp"
 #include <iostream>
 #include <chrono>
@@ -9,6 +10,17 @@
 using namespace std;
 
 int main(){
+
+    {
+        Graph g = load_map("maps/t.map");
+        Instance ins = load_scen("scen/t.scen", g, 2);
+        LaCAM solver(g, ins);
+        Solution sol;
+        bool ok = solver.solve(sol, 1000);
+        cout << "lacam solved: " << ok << "\n";
+        return 0;
+    }
+
     ofstream csv("results/v2_tiebreak.csv");
     csv << "map,scen,agents,success,valid,soc,makespan,runtime_ms\n";
 
@@ -17,7 +29,7 @@ int main(){
 
     for (const string& m : maps){
         Graph g = load_map("maps/" + m + ".map");
-        
+
         for (int s = 1; s <= 10; ++s){
             string scen = "scen/" + m + "-random-" + to_string(s) + ".scen";
             for (int k : counts){
@@ -44,7 +56,7 @@ int main(){
                 if (!success){
                     write_solution("results/fails/fail_" + m + "_s" + to_string(s) + "_k" + to_string(k) + ".txt", m + ".map", g, ins, sol, solved);
                 }
-             }
+            }
         }
     }
 }

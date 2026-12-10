@@ -40,6 +40,7 @@ LaCAM details: depth-first high-level search with an `Explored` hash table, brea
 | **All 200 runs** | | **162** | **187** | **184** |
 
 Full results: `results/v5_lacam_tiebreak.csv`.
+![Success rate by map and number of agents](results/v5_success_rate.png)
 
 ## Observations
 

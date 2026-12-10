@@ -38,7 +38,7 @@ struct ConfigHash{
 
 class LaCAM{
 public:
-    LaCAM(const Graph& g, const Instance& i);
+    LaCAM(const Graph& g, const Instance& i, int seed=0);
     bool solve(Solution& sol, double time_limit_ms);
     bool reinsert = false;
     std::string status;

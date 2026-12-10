@@ -2,9 +2,10 @@
 #include <algorithm>
 #include <numeric>
 #include <stack>
+#include <chrono>
 #include <iostream>
 
-LaCAM::LaCAM(const Graph& g, const Instance& i) : G(g), ins(i), N((int)i.starts.size()), V(g.size()){
+LaCAM::LaCAM(const Graph& g, const Instance& i, int seed) : G(g), ins(i), N((int)i.starts.size()), V(g.size()){
     const int INF = V;
     dist.assign(N, std::vector<int>(V, INF));
     for (int a = 0; a < N; ++a){
@@ -28,6 +29,9 @@ LaCAM::LaCAM(const Graph& g, const Instance& i) : G(g), ins(i), N((int)i.starts.
 
     occupied_now.assign(V, NIL);
     occupied_next.assign(V, NIL);
+
+    rng.seed(seed);
+    tie_breakers.assign(V, 0.0);
 }
 
 LNode* LaCAM::make_lnode(LNode* parent, int who, int where, int depth){
@@ -40,29 +44,34 @@ HNode* LaCAM::make_hnode(const Config& Q, HNode* parent){
     HNode* H = h_pool.back().get();
     H->Q = Q;
     H->parent = parent;
-    H->order = get_order(Q, parent);
+
+    H->priorities.assign(N, 0.0);
+    for (int i = 0; i < N; ++i){
+        if (parent == nullptr){
+            H->priorities[i] = (double)dist[i][Q[i]] / V;
+        } else if (Q[i] != ins.goals[i]){
+            H->priorities[i] = parent->priorities[i] + 1.0;
+        } else {
+            double p = parent->priorities[i];
+            H->priorities[i] = p - (int)p;
+        }
+    }
+
+    H->order.resize(N);
+    std::iota(H->order.begin(), H->order.end(), 0);
+    std::sort(H->order.begin(), H->order.end(), [&](int a, int b){
+        return H->priorities[a] > H->priorities[b];
+    });
+
     H->tree.push(make_lnode(nullptr, NIL, NIL, 0));
     return H;
 }
 
-std::vector<int> LaCAM::get_order(const Config& Q, HNode* parent){
-    std::vector<int> order(N);
-    std::iota(order.begin(), order.end(), 0);
 
-    if (parent == nullptr){
-        std::sort(order.begin(), order.end(), [&](int a, int b){
-            return dist[a][Q[a]] > dist[b][Q[b]];
-        });
-    } else {
-        order = parent->order;
-        std::stable_partition(order.begin(), order.end(), [&](int a){
-            return Q[a] != ins.goals[a];
-        });
-    }
-    return order;
-}
 
-bool LaCAM::solve(Solution& sol, int max_iterations){
+bool LaCAM::solve(Solution& sol, double time_limit_ms){
+    auto t_start = std::chrono::steady_clock::now();
+
     std::stack<HNode*> open;
     std::unordered_map<Config, HNode*, ConfigHash> explored;
 
@@ -70,12 +79,18 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
     open.push(H_init);
     explored[ins.starts] = H_init;
 
-    int iter = 0;
-    while (!open.empty() && iter < max_iterations){
-        ++iter;
+    while (!open.empty()){
+        double elapsed = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - t_start).count();
+        if (elapsed > time_limit_ms){
+            status = "timeout";
+            return false;
+        }
+
         HNode* H = open.top();
         if (H->Q == ins.goals){
             backtrack(H, sol);
+            status = "solved";
             return true;
         }
         if (H->tree.empty()){
@@ -97,15 +112,18 @@ bool LaCAM::solve(Solution& sol, int max_iterations){
 
         Config Q_new;
         if (!get_new_config(H, L, Q_new)) continue;
-        if (explored.find(Q_new) != explored.end()) continue;
+
+        auto it = explored.find(Q_new);
+        if (it != explored.end()){
+            if (reinsert) open.push(it->second);
+            continue;
+        }
 
         HNode* H_new = make_hnode(Q_new, H);
         open.push(H_new);
         explored[Q_new] = H_new;
     }
-
-    if (open.empty()) std::cout << "lacam: no solution exists\n";
-    else              std::cout << "lacam stopped after " << iter << " iterations\n";
+    status = "no_solution";
     return false;
 }
 
@@ -145,8 +163,9 @@ bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
 bool LaCAM::funcPIBT(int ai){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
-    std::sort(C.begin(), C.end(),
-              [&](int u, int w){ return dist[ai][u] < dist[ai][w]; });
+    std::uniform_real_distribution<double> U(0.0, 1.0);
+    for (int v : C) tie_breakers[v] = U(rng);
+    std::sort(C.begin(), C.end(), [&](int u, int w){return dist[ai][u] + tie_breakers[u] < dist[ai][w] + tie_breakers[w];})
 
     for (int v : C){
         if (occupied_next[v] != NIL) continue;

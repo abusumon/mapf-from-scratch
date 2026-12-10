@@ -4,6 +4,8 @@
 #include <queue>
 #include <unordered_map>
 #include <memory>
+#include<string>
+#include<random>
 #include "graph.hpp"
 #include "pibt.hpp"
 
@@ -21,6 +23,7 @@ struct HNode{
     HNode* parent;
     std::vector<int> order;
     std::queue<LNode*> tree;
+    std::vector<double> priorities;
 };
 
 struct ConfigHash{
@@ -36,7 +39,9 @@ struct ConfigHash{
 class LaCAM{
 public:
     LaCAM(const Graph& g, const Instance& i);
-    bool solve(Solution& sol, int max_iterations);
+    bool solve(Solution& sol, double time_limit_ms);
+    bool reinsert = false;
+    std::string status;
 
 private:
     const Graph& G;
@@ -47,6 +52,8 @@ private:
 
     std::vector<std::unique_ptr<HNode>> h_pool;
     std::vector<std::unique_ptr<LNode>> l_pool;
+    std::mt19937 rng;
+    std::vector<double> tie_breakers;
 
     LNode* make_lnode(LNode* parent, int who, int where, int depth);
     HNode* make_hnode(const Config& Q, HNode* parent);

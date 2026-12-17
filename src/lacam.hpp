@@ -9,6 +9,7 @@
 #include "graph.hpp"
 #include "pibt.hpp"
 #include "types.hpp"
+#include "dist_table.hpp"
 
 
 struct LNode{
@@ -48,7 +49,7 @@ private:
     const Instance& ins;
     const int N;
     const int V;
-    std::vector<std::vector<int>> dist;
+    DistTable dist;
 
     std::vector<std::unique_ptr<HNode>> h_pool;
     std::vector<std::unique_ptr<LNode>> l_pool;

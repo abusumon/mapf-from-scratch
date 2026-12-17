@@ -1,6 +1,5 @@
 #include "pibt.hpp"
 #include<algorithm>
-#include<queue>
 #include<numeric>
 
 
@@ -24,23 +23,7 @@ PIBT::PIBT(const Graph& g, const Instance& i, int seed) : ins(i), G(g), N((int)i
         priority[a] = eps[a];
     }
 
-    const int INF = V;
-    dist.assign(N, std::vector<int>(V, INF));
-    for (int a = 0; a < N; ++a){
-        int goal = ins.goals[a];
-        std::queue<int> q;
-        dist[a][goal] = 0;
-        q.push(goal);
-    
-        while(!q.empty()){
-            int u = q.front(); q.pop();
-            for (int w : G.neighbours[u]){
-                if (dist[a][w] != INF) continue;
-                dist[a][w] = dist[a][u] + 1;
-                q.push(w);
-            }
-        }
-    }
+    dist = build_dist_table(G, ins);
 }
 
 bool PIBT::allAtGoals() const {
@@ -56,8 +39,8 @@ bool PIBT::funcPIBT(int ai, int aj){
     std::shuffle(C.begin(), C.end(), rng);
 
     std::sort(C.begin(), C.end(), [&](int u, int w){
-        if(dist[ai][u] != dist[ai][w]){
-            return dist[ai][u] < dist[ai][w];
+        if(dist.get(ai, u) != dist.get(ai, w)){
+            return dist.get(ai, u) < dist.get(ai, w);
         }else{
             return occupied_now[u] == NIL && occupied_now[w] != NIL;
         }

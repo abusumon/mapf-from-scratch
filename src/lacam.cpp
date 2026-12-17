@@ -6,23 +6,7 @@
 #include <iostream>
 
 LaCAM::LaCAM(const Graph& g, const Instance& i, int seed) : G(g), ins(i), N((int)i.starts.size()), V(g.size()){
-    const int INF = V;
-    dist.assign(N, std::vector<int>(V, INF));
-    for (int a = 0; a < N; ++a){
-        int goal = ins.goals[a];
-        std::queue<int> q;
-        dist[a][goal] = 0;
-        q.push(goal);
-
-        while(!q.empty()){
-            int u = q.front(); q.pop();
-            for (int w : G.neighbours[u]){
-                if (dist[a][w] != INF) continue;
-                dist[a][w] = dist[a][u] + 1;
-                q.push(w);
-            }
-        }
-    }
+    dist = build_dist_table(G, ins);
 
     Q_from.assign(N, NIL);
     Q_to.assign(N, NIL);
@@ -48,7 +32,7 @@ HNode* LaCAM::make_hnode(const Config& Q, HNode* parent){
     H->priorities.assign(N, 0.0);
     for (int i = 0; i < N; ++i){
         if (parent == nullptr){
-            H->priorities[i] = (double)dist[i][Q[i]] / V;
+            H->priorities[i] = (double)dist.get(i, Q[i]) / V;
         } else if (Q[i] != ins.goals[i]){
             H->priorities[i] = parent->priorities[i] + 1.0;
         } else {
@@ -165,7 +149,7 @@ bool LaCAM::funcPIBT(int ai){
     C.push_back(Q_from[ai]);
     std::uniform_real_distribution<double> U(0.0, 1.0);
     for (int v : C) tie_breakers[v] = U(rng);
-    std::sort(C.begin(), C.end(), [&](int u, int w){return dist[ai][u] + tie_breakers[u] < dist[ai][w] + tie_breakers[w];});
+    std::sort(C.begin(), C.end(), [&](int u, int w){return dist.get(ai, u) + tie_breakers[u] < dist.get(ai, w) + tie_breakers[w];});
 
     for (int v : C){
         if (occupied_next[v] != NIL) continue;

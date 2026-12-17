@@ -6,10 +6,12 @@
 #include <iostream>
 #include <chrono>
 #include <fstream>
+#include <filesystem>
 
 using namespace std;
 
 int main(){
+    std::filesystem::create_directories("results/fails");
     ofstream csv("results/v5_lacam_tiebreak.csv");
     csv << "solver,map,scen,agents,success,valid,status,soc,makespan,runtime_ms\n";
 

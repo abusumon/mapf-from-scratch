@@ -8,8 +8,8 @@
 #include<random>
 #include "graph.hpp"
 #include "pibt.hpp"
+#include "types.hpp"
 
-using Config = std::vector<int>;
 
 struct LNode{
     LNode* parent;

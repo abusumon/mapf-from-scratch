@@ -5,7 +5,7 @@
 const int INF = 1000000000;
 
 struct DistTable{
-    vector<vector<int>> d;
+    std::vector<std::vector<int>> d;
     int get(int i, int v) const { return d[i][v];}
 };
 

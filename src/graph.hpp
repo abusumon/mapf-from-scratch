@@ -1,14 +1,14 @@
 #pragma once
 #include<string>
 #include<vector>
-using namespace std;
+
 
 struct Graph{
     int width = 0;
     int height = 0;
 
-    vector<char> free_cell;
-    vector<vector<int>> neighbours;
+    std::vector<char> free_cell;
+    std::vector<std::vector<int>> neighbours;
 
     int size() const {
         return width * height;
@@ -32,10 +32,10 @@ struct Graph{
 };
 
 struct Instance{
-    vector<int> starts;
-    vector<int> goals;
-    vector<double> optimal;
+    std::vector<int> starts;
+    std::vector<int> goals;
+    std::vector<double> optimal;
 };
 
-Graph load_map(const string& path);
-Instance load_scen(const string& path, const Graph& g, int k);
+Graph load_map(const std::string& path);
+Instance load_scen(const std::string& path, const Graph& g, int k);

@@ -3,18 +3,15 @@
 #include<vector>
 #include<random>
 #include "graph.hpp"
-
-using Config = std::vector<int>;
-using Solution = std::vector<Config>;
-
-constexpr int NIL = -1;
+#include "types.hpp"
+#include "dist_table.hpp"
 
 struct PIBT {
     const Instance& ins;
     const Graph& G;    
     int N;
     int V;
-    std::vector<std::vector<int>> dist;
+    DistTable dist;
     std::vector<double> priority;
     std::vector<double> eps;
 

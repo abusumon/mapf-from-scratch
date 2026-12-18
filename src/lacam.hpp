@@ -10,6 +10,7 @@
 #include "pibt.hpp"
 #include "types.hpp"
 #include "dist_table.hpp"
+#include "move_order.hpp"
 
 
 struct LNode{
@@ -43,6 +44,7 @@ public:
     bool solve(Solution& sol, double time_limit_ms);
     bool reinsert = false;
     std::string status;
+    MoveOrder* mover = &default_order;
 
 private:
     const Graph& G;
@@ -54,7 +56,7 @@ private:
     std::vector<std::unique_ptr<HNode>> h_pool;
     std::vector<std::unique_ptr<LNode>> l_pool;
     std::mt19937 rng;
-    std::vector<double> tie_breakers;
+    DistanceOrder default_order;
 
     LNode* make_lnode(LNode* parent, int who, int where, int depth);
     HNode* make_hnode(const Config& Q, HNode* parent);

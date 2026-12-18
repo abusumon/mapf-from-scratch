@@ -36,15 +36,10 @@ bool PIBT::allAtGoals() const {
 bool PIBT::funcPIBT(int ai, int aj){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
-    std::shuffle(C.begin(), C.end(), rng);
+    
+    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now};
+    mover->order(ctx, C, rng);
 
-    std::sort(C.begin(), C.end(), [&](int u, int w){
-        if(dist.get(ai, u) != dist.get(ai, w)){
-            return dist.get(ai, u) < dist.get(ai, w);
-        }else{
-            return occupied_now[u] == NIL && occupied_now[w] != NIL;
-        }
-    });
     for (int v : C){
         if (occupied_next[v] != NIL) continue;
         if (aj != NIL && Q_from[aj] == v) continue;
@@ -86,8 +81,9 @@ void PIBT::step(){
     }
 }
 
-bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep, int seed){
+bool pibt(const Graph& g, const Instance& ins, Solution& sol, int max_timestep, int seed, MoveOrder* mover){
     PIBT solver(g, ins, seed);
+    if(mover != nullptr) solver.mover = mover;
     sol.clear();
     sol.push_back(solver.Q_from);
     for (int t = 0; t < max_timestep; ++t){

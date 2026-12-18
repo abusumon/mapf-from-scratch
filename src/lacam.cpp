@@ -15,7 +15,6 @@ LaCAM::LaCAM(const Graph& g, const Instance& i, int seed) : G(g), ins(i), N((int
     occupied_next.assign(V, NIL);
 
     rng.seed(seed);
-    tie_breakers.assign(V, 0.0);
 }
 
 LNode* LaCAM::make_lnode(LNode* parent, int who, int where, int depth){
@@ -147,9 +146,9 @@ bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
 bool LaCAM::funcPIBT(int ai){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
-    std::uniform_real_distribution<double> U(0.0, 1.0);
-    for (int v : C) tie_breakers[v] = U(rng);
-    std::sort(C.begin(), C.end(), [&](int u, int w){return dist.get(ai, u) + tie_breakers[u] < dist.get(ai, w) + tie_breakers[w];});
+    
+    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now};
+    mover->order(ctx, C, rng);
 
     for (int v : C){
         if (occupied_next[v] != NIL) continue;

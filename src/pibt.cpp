@@ -37,7 +37,7 @@ bool PIBT::funcPIBT(int ai, int aj){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
     
-    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now};
+    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now, G, priority, ins.goals};
     mover->order(ctx, C, rng);
 
     for (int v : C){

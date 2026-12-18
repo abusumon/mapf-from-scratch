@@ -114,6 +114,7 @@ bool LaCAM::solve(Solution& sol, double time_limit_ms){
 
 bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
     ++n_gen_calls;
+    cur_priorities = &H->priorities;
 
     for (int a = 0; a < N; ++a){
         if (Q_from[a] != NIL) occupied_now[Q_from[a]] = NIL;
@@ -151,7 +152,7 @@ bool LaCAM::funcPIBT(int ai){
     std::vector<int> C = G.neighbours[Q_from[ai]];
     C.push_back(Q_from[ai]);
     
-    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now};
+    MoveContext ctx{ai, Q_from[ai], dist.d[ai], occupied_now, G, *cur_priorities, ins.goals};
     mover->order(ctx, C, rng);
 
     for (int v : C){

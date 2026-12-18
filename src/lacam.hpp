@@ -70,6 +70,7 @@ private:
     bool get_new_config(HNode* H, LNode* L, Config& Q_new);
 
     std::vector<int> Q_from, Q_to, occupied_now, occupied_next;
+    const std::vector<double>* cur_priorities = nullptr;
     bool funcPIBT(int ai);
 
     void backtrack(HNode* H, Solution& sol);

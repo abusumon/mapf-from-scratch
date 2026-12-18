@@ -23,6 +23,7 @@ struct Args {
     int n_seeds = 1;
     double limit_ms = 10000;
     bool force = false;
+    long long budget = -1;
     bool use_weights = false;
     Weights weights{};
 };
@@ -39,7 +40,8 @@ static void usage(){
     cerr << "usage: ./mapf [--out FILE] [--solvers pibt,lacam,lacam_ri] [--maps m1,m2]\n"
             "              [--agents 25,50] [--scens N] [--seeds N] [--limit MS] [--force]\n"
             "              [--agents 25,50] [--scens N] [--seeds N] [--limit MS] [--force]\n"
-            "              [--weights w0,w1,w2,w3,w4,w5,w6,w7]\n";
+            "              [--weights w0,w1,w2,w3,w4,w5,w6,w7]\n"
+            "              [--weights w0,w1,w2,w3,w4,w5,w6,w7] [--budget GEN_CALLS]\n";;
 }
 
 static Args parse_args(int argc, char** argv){
@@ -58,6 +60,7 @@ static Args parse_args(int argc, char** argv){
         else if (key == "--seeds")   a.n_seeds = stoi(value());
         else if (key == "--limit")   a.limit_ms = stod(value());
         else if (key == "--force")   a.force = true;
+        else if (key == "--budget") a.budget = stoll(value());
         else if (key == "--weights"){
             vector<string> parts = split(value(), ',');
             if ((int)parts.size() != N_FEATURES) { cerr << "--weights needs " << N_FEATURES << " numbers\n"; exit(1);}
@@ -115,6 +118,7 @@ int main(int argc, char** argv){
                             LaCAM L(g, ins, seed);
                             L.reinsert = (solver == "lacam_ri");
                             if (mover != nullptr) L.mover = mover;
+                            L.max_gen_calls = a.budget;
                             solved = L.solve(sol, a.limit_ms);
                             status = L.status;
                             hnodes = L.n_hnodes; lnodes = L.n_lnodes;

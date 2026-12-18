@@ -71,6 +71,10 @@ bool LaCAM::solve(Solution& sol, double time_limit_ms){
             status = "timeout";
             return false;
         }
+        if (max_gen_calls >= 0 && n_gen_calls >= max_gen_calls){
+            status = "budget";
+            return false;
+        }
 
         HNode* H = open.top();
         if (H->Q == ins.goals){

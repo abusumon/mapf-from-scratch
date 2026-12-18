@@ -50,6 +50,7 @@ public:
     long long n_lnodes = 0;
     long long n_gen_calls = 0;
     long long n_gen_fails = 0;
+    long long max_gen_calls = -1;
 
 private:
     const Graph& G;

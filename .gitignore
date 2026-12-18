@@ -9,3 +9,4 @@ test
 mapf
 results/fails/
 feature_check
+instance_check

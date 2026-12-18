@@ -46,6 +46,11 @@ public:
     std::string status;
     MoveOrder* mover = &default_order;
 
+    long long n_hnodes = 0;
+    long long n_lnodes = 0;
+    long long n_gen_calls = 0;
+    long long n_gen_fails = 0;
+
 private:
     const Graph& G;
     const Instance& ins;

@@ -18,11 +18,13 @@ LaCAM::LaCAM(const Graph& g, const Instance& i, int seed) : G(g), ins(i), N((int
 }
 
 LNode* LaCAM::make_lnode(LNode* parent, int who, int where, int depth){
+    ++n_lnodes;
     l_pool.push_back(std::make_unique<LNode>(LNode{parent, who, where, depth}));
     return l_pool.back().get();
 }
 
 HNode* LaCAM::make_hnode(const Config& Q, HNode* parent){
+    ++n_hnodes;
     h_pool.push_back(std::make_unique<HNode>());
     HNode* H = h_pool.back().get();
     H->Q = Q;
@@ -111,6 +113,8 @@ bool LaCAM::solve(Solution& sol, double time_limit_ms){
 }
 
 bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
+    ++n_gen_calls;
+
     for (int a = 0; a < N; ++a){
         if (Q_from[a] != NIL) occupied_now[Q_from[a]] = NIL;
         if (Q_to[a]   != NIL) occupied_next[Q_to[a]]  = NIL;
@@ -126,17 +130,17 @@ bool LaCAM::get_new_config(HNode* H, LNode* L, Config& Q_new){
         int i = c->who;
         int u = c->where;
 
-        if (occupied_next[u] != NIL) return false;
+        if (occupied_next[u] != NIL){ ++n_gen_fails; return false;}
 
         int j = occupied_now[u];
-        if (j != NIL && j != i && Q_to[j] == Q_from[i]) return false;
+        if (j != NIL && j != i && Q_to[j] == Q_from[i]) { ++n_gen_fails; return false;}
 
         Q_to[i] = u;
         occupied_next[u] = i;
     }
 
     for (int a : H->order){
-        if (Q_to[a] == NIL && !funcPIBT(a)) return false;
+        if (Q_to[a] == NIL && !funcPIBT(a)) { ++n_gen_fails; return false;}
     }
 
     Q_new = Q_to;

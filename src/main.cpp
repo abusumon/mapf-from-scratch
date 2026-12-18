@@ -3,6 +3,8 @@
 #include "pibt.hpp"
 #include "lacam.hpp"
 #include "solution_io.hpp"
+#include "linear_order.hpp"
+
 #include <iostream>
 #include <chrono>
 #include <fstream>
@@ -21,6 +23,8 @@ struct Args {
     int n_seeds = 1;
     double limit_ms = 10000;
     bool force = false;
+    bool use_weights = false;
+    Weights weights{};
 };
 
 static vector<string> split(const string& s, char sep){
@@ -33,7 +37,9 @@ static vector<string> split(const string& s, char sep){
 
 static void usage(){
     cerr << "usage: ./mapf [--out FILE] [--solvers pibt,lacam,lacam_ri] [--maps m1,m2]\n"
-            "              [--agents 25,50] [--scens N] [--seeds N] [--limit MS] [--force]\n";
+            "              [--agents 25,50] [--scens N] [--seeds N] [--limit MS] [--force]\n"
+            "              [--agents 25,50] [--scens N] [--seeds N] [--limit MS] [--force]\n"
+            "              [--weights w0,w1,w2,w3,w4,w5,w6,w7]\n";
 }
 
 static Args parse_args(int argc, char** argv){
@@ -52,6 +58,12 @@ static Args parse_args(int argc, char** argv){
         else if (key == "--seeds")   a.n_seeds = stoi(value());
         else if (key == "--limit")   a.limit_ms = stod(value());
         else if (key == "--force")   a.force = true;
+        else if (key == "--weights"){
+            vector<string> parts = split(value(), ',');
+            if ((int)parts.size() != N_FEATURES) { cerr << "--weights needs " << N_FEATURES << " numbers\n"; exit(1);}
+            for (int j = 0; j < N_FEATURES; ++j) a.weights[j] = stod(parts[j]);
+            a.use_weights = true;
+        }
         else { cerr << "unknown option " << key << "\n"; usage(); exit(1); }
     }
     return a;
@@ -67,6 +79,9 @@ int main(int argc, char** argv){
     filesystem::create_directories("results/fails");
 
     ofstream csv(a.out);
+    LinearOrder linear;
+    linear.w = a.weights;
+    MoveOrder* mover = a.use_weights ? &linear : nullptr;
     csv << "solver,map,scen,agents,seed,success,valid,status,soc,makespan,runtime_ms,"
            "hnodes,lnodes,gen_calls,gen_fails\n";
 
@@ -94,11 +109,12 @@ int main(int argc, char** argv){
 
                         auto t_0 = chrono::steady_clock::now();
                         if (solver == "pibt"){
-                            solved = pibt(g, ins, sol, 1000, seed);
+                            solved = pibt(g, ins, sol, 1000, seed, mover);
                             status = solved ? "solved" : "fail";
                         } else if (solver == "lacam" || solver == "lacam_ri"){
                             LaCAM L(g, ins, seed);
                             L.reinsert = (solver == "lacam_ri");
+                            if (mover != nullptr) L.mover = mover;
                             solved = L.solve(sol, a.limit_ms);
                             status = L.status;
                             hnodes = L.n_hnodes; lnodes = L.n_lnodes;

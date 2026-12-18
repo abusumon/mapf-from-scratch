@@ -12,3 +12,4 @@ feature_check
 instance_check
 grad_check
 train_reinforce
+train_cmaes

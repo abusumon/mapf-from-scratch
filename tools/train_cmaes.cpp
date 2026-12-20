@@ -6,11 +6,11 @@
 #include <cmath>
 #include <algorithm>
 #include <numeric>
+#include <thread>
 
-constexpr int D = N_FEATURES - 1;   
+constexpr int D = N_FEATURES - 1;
 using Vec = std::array<double, D>;
 using Mat = std::array<Vec, D>;
-
 
 Mat cholesky(const Mat& C){
     Mat A{};
@@ -25,13 +25,13 @@ Mat cholesky(const Mat& C){
     return A;
 }
 
-Vec mul(const Mat& A, const Vec& z){            
+Vec mul(const Mat& A, const Vec& z){
     Vec y{};
     for (int i = 0; i < D; ++i) for (int j = 0; j < D; ++j) y[i] += A[i][j] * z[j];
     return y;
 }
 
-Vec solve_lower(const Mat& A, const Vec& y){     
+Vec solve_lower(const Mat& A, const Vec& y){
     Vec z{};
     for (int i = 0; i < D; ++i){
         double s = y[i];
@@ -46,7 +46,6 @@ double norm(const Vec& v){
     for (double x : v) s += x * x;
     return std::sqrt(s);
 }
-
 
 struct TrainInstance { int graph; Instance ins; int seed; };
 
@@ -76,15 +75,25 @@ int main(int argc, char** argv){
     std::vector<Graph> graphs;
     for (auto& m : maps) graphs.push_back(load_map("maps/" + m + ".map"));
 
+    int threads = argc > 2 ? std::stoi(argv[2]) : (int)std::thread::hardware_concurrency();
+    if (threads < 1) threads = 1;
+
     std::mt19937 rng(2027);
-    std::vector<TrainInstance> set;
-    auto add = [&](int gi, int k, int count){
-        for (int i = 0; i < count; ++i) set.push_back({gi, random_instance(graphs[gi], k, rng), (int)set.size()});
+
+    auto make_set = [&](std::mt19937& r){
+        std::vector<TrainInstance> set;
+        auto add = [&](int gi, int k, int count){
+            for (int i = 0; i < count; ++i) set.push_back({gi, random_instance(graphs[gi], k, r), (int)r()});
+        };
+        add(0, 200, 10);
+        add(0, 300, 6);
+        add(1, 400, 4);
+        add(2, 300, 4);
+        return set;
     };
-    add(0, 200, 6);   // warehouse-2-1, 200 agents
-    add(0, 300, 4);   // warehouse-2-1, 300 agents
-    add(1, 400, 3);   // random-64, 400 agents
-    add(2, 300, 3);   // random-32, 300 agents
+
+    std::mt19937 val_rng(777);
+    std::vector<TrainInstance> val_set = make_set(val_rng);
 
     const int lambda = 10;
     const int mu = lambda / 2;
@@ -104,17 +113,21 @@ int main(int argc, char** argv){
     const double cmu = std::min(1 - c1, 2 * (mueff - 2 + 1 / mueff) / ((n + 2) * (n + 2) + mueff));
     const double chiN = std::sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n));
 
-    Vec m = {-1, 0, -0.1, 0, 0, 0, 0};   
+    Vec m = {-1, 0, -0.1, 0, 0, 0, 0};
     double sigma = 0.3;
     Mat C{};
     for (int i = 0; i < D; ++i) C[i][i] = 1.0;
     Vec ps{}, pc{};
 
-    std::cout << "start fitness (distance rule): " << fitness(m, graphs, set) << std::endl;
+    std::cout << "threads " << threads << "\n";
+    double best_val = fitness(m, graphs, val_set);
+    Vec best_m = m;
+    std::cout << "validation fitness, distance rule: " << best_val << std::endl;
 
     std::normal_distribution<double> N01(0.0, 1.0);
     for (int g = 0; g < generations; ++g){
         Mat A = cholesky(C);
+        std::vector<TrainInstance> set = make_set(rng);
 
         std::vector<Vec> X(lambda), Y(lambda);
         std::vector<double> F(lambda);
@@ -123,8 +136,15 @@ int main(int argc, char** argv){
             for (double& v : z) v = N01(rng);
             Y[k] = mul(A, z);
             for (int d = 0; d < D; ++d) X[k][d] = m[d] + sigma * Y[k][d];
-            F[k] = fitness(X[k], graphs, set);
         }
+
+        std::vector<std::thread> pool;
+        for (int t = 0; t < threads; ++t){
+            pool.emplace_back([&, t](){
+                for (int k = t; k < lambda; k += threads) F[k] = fitness(X[k], graphs, set);
+            });
+        }
+        for (auto& th : pool) th.join();
 
         std::vector<int> idx(lambda);
         std::iota(idx.begin(), idx.end(), 0);
@@ -153,14 +173,19 @@ int main(int argc, char** argv){
 
         sigma *= std::exp((cs / ds) * (ps_norm / chiN - 1));
 
+        if (g % 10 == 9){
+            double v = fitness(m, graphs, val_set);
+            std::cout << "  validation fitness of mean: " << v << std::endl;
+            if (v < best_val){ best_val = v; best_m = m; }
+        }
         std::cout << "gen " << g << "  best " << F[idx[0]] << "  median " << F[idx[lambda / 2]]
                   << "  sigma " << sigma << "  mean";
         for (double v : m) std::cout << " " << v;
         std::cout << std::endl;
     }
 
-    std::cout << "final mean fitness: " << fitness(m, graphs, set) << "\n";
-    std::cout << "final weights: ";
-    for (int d = 0; d < D; ++d) std::cout << m[d] << ",";
+    std::cout << "best validation fitness: " << best_val << "\n";
+    std::cout << "best weights: ";
+    for (int d = 0; d < D; ++d) std::cout << best_m[d] << ",";
     std::cout << "0\n";
 }
